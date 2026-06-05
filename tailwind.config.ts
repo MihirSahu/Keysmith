@@ -5,15 +5,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#0A0B0D",
-        elevated: "#16181C",
-        raised: "#202329",
-        hairline: "#2B2E35",
-        muted: "#A8ACB3",
-        gold: "#D6A23A",
-        ink: "#0A0B0D",
-        good: "#05B169",
-        danger: "#CF202F",
+        canvas: "var(--color-canvas)",
+        elevated: "var(--color-elevated)",
+        raised: "var(--color-raised)",
+        hairline: "var(--color-hairline)",
+        muted: "var(--color-muted)",
+        gold: "var(--color-gold)",
+        ink: "var(--color-ink)",
+        good: "var(--color-good)",
+        danger: "var(--color-danger)",
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],

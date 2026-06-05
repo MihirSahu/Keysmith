@@ -3,7 +3,9 @@ import { channels } from "../shared/ipc";
 import type {
   ChangeFidoPinInput,
   DeleteFidoCredentialInput,
+  DeleteFidoCredentialResult,
   KeysmithApi,
+  ListFidoCredentialsInput,
   ResetFidoInput,
   UpdateInterfaceStateInput,
 } from "../shared/types";
@@ -15,10 +17,10 @@ const api: KeysmithApi = {
     diagnostics: () => ipcRenderer.invoke(channels.devicesDiagnostics),
   },
   fido: {
-    listCredentials: (serial?: string) =>
-      ipcRenderer.invoke(channels.fidoListCredentials, serial),
+    listCredentials: (input: ListFidoCredentialsInput) =>
+      ipcRenderer.invoke(channels.fidoListCredentials, input),
     deleteCredential: (input: DeleteFidoCredentialInput) =>
-      ipcRenderer.invoke(channels.fidoDeleteCredential, input),
+      ipcRenderer.invoke(channels.fidoDeleteCredential, input) as Promise<DeleteFidoCredentialResult>,
     changePin: (input: ChangeFidoPinInput) =>
       ipcRenderer.invoke(channels.fidoChangePin, input),
     reset: (input: ResetFidoInput) => ipcRenderer.invoke(channels.fidoReset, input),

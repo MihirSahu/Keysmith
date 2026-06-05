@@ -4,12 +4,71 @@
 
 :root {
   color-scheme: dark;
+  --color-canvas: #0a0b0d;
+  --color-elevated: #16181c;
+  --color-raised: #202329;
+  --color-hairline: #2b2e35;
+  --color-muted: #a8acb3;
+  --color-gold: #d6a23a;
+  --color-ink: #0a0b0d;
+  --color-good: #05b169;
+  --color-danger: #cf202f;
   background: #0a0b0d;
   font-family: Inter, system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #f5f3ed;
+  --color-elevated: #ffffff;
+  --color-raised: #ebe7dc;
+  --color-hairline: #d9d3c5;
+  --color-muted: #666d78;
+  --color-gold: #c9962f;
+  --color-ink: #0a0b0d;
+  --color-good: #057f4d;
+  --color-danger: #b51d2b;
+  background: #f5f3ed;
+}
+
+:root[data-theme="light"] body {
+  background: #f5f3ed;
+}
+
+:root[data-theme="light"] .text-white {
+  color: #111318 !important;
+}
+
+:root[data-theme="light"] .border-hairline {
+  border-color: var(--color-hairline) !important;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+    --color-canvas: #f5f3ed;
+    --color-elevated: #ffffff;
+    --color-raised: #ebe7dc;
+    --color-hairline: #d9d3c5;
+    --color-muted: #666d78;
+    --color-gold: #c9962f;
+    --color-ink: #0a0b0d;
+    --color-good: #057f4d;
+    --color-danger: #b51d2b;
+    background: #f5f3ed;
+  }
+
+  :root[data-theme="system"] body {
+    background: #f5f3ed;
+  }
+
+  :root[data-theme="system"] .text-white {
+    color: #111318 !important;
+  }
 }
 
 * {

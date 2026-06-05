@@ -12,8 +12,11 @@ import {
   Settings,
   ShieldCheck,
 } from "lucide-react";
+import { useEffect } from "react";
 import type { PropsWithChildren } from "react";
-import { useDeviceOverview } from "../hooks/use-keysmith";
+import { CommandPalette } from "./command-palette";
+import { useAppPreferences } from "../hooks/use-app-preferences";
+import { useDeviceOverview, useDevices } from "../hooks/use-keysmith";
 import { cn } from "../lib/utils";
 
 const navigation = [
@@ -33,7 +36,19 @@ const navigation = [
 export function Layout({ children }: PropsWithChildren) {
   const location = useLocation();
   const overview = useDeviceOverview();
+  const devices = useDevices();
+  const { selectedSerial, setSelectedSerial } = useAppPreferences();
   const device = overview.data?.device;
+  const deviceRows = devices.data ?? [];
+  const selectedSerialConnected =
+    selectedSerial === undefined ||
+    deviceRows.some((row) => (row.serial ?? row.id) === selectedSerial);
+
+  useEffect(() => {
+    if (devices.data && selectedSerial && !selectedSerialConnected) {
+      setSelectedSerial(undefined);
+    }
+  }, [devices.data, selectedSerial, selectedSerialConnected, setSelectedSerial]);
 
   return (
     <div className="flex min-h-screen bg-canvas text-white">
@@ -80,10 +95,25 @@ export function Layout({ children }: PropsWithChildren) {
           <div className="mt-2 text-sm leading-5 text-muted">
             {device?.serial ? `Serial ${device.serial}` : "Waiting for USB or NFC reader."}
           </div>
+          {deviceRows.length > 1 || selectedSerial ? (
+            <select
+              className="mt-4 h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-sm text-white outline-none"
+              onChange={(event) => setSelectedSerial(event.target.value || undefined)}
+              value={selectedSerial ?? ""}
+            >
+              <option value="">Auto select</option>
+              {deviceRows.map((row) => (
+                <option key={row.id} value={row.serial ?? row.id}>
+                  {row.serial ?? row.id}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
       </aside>
 
       <main className="min-w-0 flex-1">{children}</main>
+      <CommandPalette />
     </div>
   );
 }

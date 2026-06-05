@@ -17,6 +17,23 @@ function parseInfoValue(info: string, label: string): string | undefined {
   return line?.split(":").slice(1).join(":").trim() || undefined;
 }
 
+function parseFidoPinState(info: string): DeviceOverview["security"]["fido2Pin"] {
+  const normalized = info.toLowerCase();
+  if (
+    /\bpin\b.*\bnot\s+set\b/.test(normalized) ||
+    /\bpin\b.*\bnot\s+configured\b/.test(normalized)
+  ) {
+    return "not-set";
+  }
+  if (
+    /\bpin\b.*\bset\b/.test(normalized) ||
+    /\bpin\b.*\bconfigured\b/.test(normalized)
+  ) {
+    return "set";
+  }
+  return "unknown";
+}
+
 class DeviceService {
   private seenSerials = new Set<string>();
 
@@ -28,8 +45,15 @@ class DeviceService {
       pcsc: "unknown",
       hid: ykman.available ? "unknown" : "blocked",
       notes: ykman.available
-        ? ["ykman is available. Connect a YubiKey and refresh device state."]
-        : ["Install YubiKey Manager CLI or bundle ykman with the app build."],
+        ? [
+            "ykman is available. Development builds use the system ykman runtime.",
+            "Production builds should bundle or vendor a known compatible ykman runtime before release.",
+            "PC/SC and HID status are inferred from command success until native diagnostics are added.",
+          ]
+        : [
+            "Install YubiKey Manager CLI or bundle ykman with the app build.",
+            "Device operations are unavailable until ykman can be executed.",
+          ],
     };
   }
 
@@ -93,10 +117,15 @@ class DeviceService {
     }
 
     try {
-      const result = await runYkman(["--device", selected.serial ?? selected.id, "info"]);
+      const selectedSerial = selected.serial ?? selected.id;
+      const result = await runYkman(["--device", selectedSerial, "info"]);
+      const fidoInfo = await runYkman(["--device", selectedSerial, "fido", "info"]).catch(
+        () => undefined,
+      );
       const info = result.stdout;
       const applicationState = parseApplicationInterfaceState(info);
       const enabledApplications = getEnabledApplications(applicationState);
+      activityService.add("Device info refreshed", "read");
 
       return {
         device: {
@@ -109,9 +138,7 @@ class DeviceService {
         usbApplications: enabledApplications.filter((app) => applicationState.usb[app]),
         nfcApplications: enabledApplications.filter((app) => applicationState.nfc[app]),
         security: {
-          fido2Pin: info.toLowerCase().includes("fido2 pin configured")
-            ? "set"
-            : "unknown",
+          fido2Pin: fidoInfo ? parseFidoPinState(fidoInfo.stdout) : "unknown",
           oathPassword: "unknown",
           pivManagementKey: "unknown",
         },

@@ -1155,6 +1155,72 @@ Do not use gold for warnings or destructive states. Keep:
 
 YubiKey green remains useful as a semantic or secondary exploration color, but it should not be the default brand/action accent for the MVP.
 
+### Overview 3D Hardware Viewport
+
+The Overview page should eventually include an interactive 3D YubiKey viewport instead of a flat decorative device illustration.
+
+Design intent:
+
+* Show the inserted YubiKey as a glowing 3D hardware object.
+* Let users orbit, pan, and inspect the model.
+* Render different physical models based on the inserted product or detected form factor.
+* Use Contact Pad Gold as the physical glow source from the contact pads, not as generic decoration.
+* Use subtle animation states to communicate device status:
+  * Inserted: model rotates into view, contact pads glow, active transports pulse.
+  * Requires touch: gold ring tightens around the key and the touch target breathes slowly.
+  * Locked: model remains visible but contact glow is dimmed.
+  * Removed: model dissolves to a dark silhouette while diagnostics remain visible.
+* Keep the viewport useful and calm. It should feel like an instrument-panel hardware view, not a flashy game scene.
+
+Paper now includes an exploratory artboard named **02 Overview - 3D YubiKey Stage** showing this direction.
+
+#### 3D Model Asset Strategy
+
+Yubico does not appear to provide official public 3D model files for every YubiKey product. Community CAD/STL files exist, but they vary in accuracy, license quality, and whether they model the actual key or only a case, sleeve, cap, holder, or mount.
+
+Useful discovered leads:
+
+* **YubiKey 5C / USB-C body:** Printables/STLFinder list a `yubico YubiKey 5C model` with references to STP and FreeCAD files.
+* **YubiKey 5C NFC:** Marathon OS lists a free STEP model with published dimensions around `21.10 mm x 6.90 mm x 54.00 mm`, but notes that the file may not be fully production accurate.
+* **YubiKey 5 NFC / USB-A NFC body:** STLFinder references a GrabCAD `Yubikey 5 NFC` model.
+* **Nano models:** Available files are mostly brackets, covers, keychain attachments, or removal tools rather than clean standalone keys.
+* **5Ci:** Available files are mostly sleeves/cases, not a strong standalone device model.
+* **Security Key NFC / Security Key C NFC:** Available files are mostly TPU holders or cases. These should be treated as dimensional references only.
+* **Bio / C Bio:** Available files are mostly protective cases. The Bio form factor should likely be modeled directly from official dimensions and product imagery.
+
+Recommended approach:
+
+1. Treat community CAD/STL files as reference material only unless the license is clearly compatible with the app.
+2. Build a first-party parametric GLB model set for Keysmith so visual quality, materials, and licensing are consistent.
+3. Use official Yubico dimensions and product photos to drive proportions wherever possible.
+4. Convert any approved CAD reference files through Blender or FreeCAD, then simplify and re-materialize them for Three.js.
+5. Keep all app-facing assets as optimized `.glb` files with named material regions for:
+   * Black reinforced-plastic body
+   * Contact pad gold
+   * USB-A or USB-C connector metal
+   * Touch sensor area
+   * Fingerprint sensor, where applicable
+   * NFC glow ring or field visualization, where applicable
+
+Model variants to create:
+
+* Base USB-A NFC body: covers YubiKey 5 NFC, 5 NFC FIPS, 5 NFC CSPN, Enhanced PIN USB-A, Security Key NFC, and other same-shell variants.
+* Base USB-C NFC body: covers YubiKey 5C NFC, 5C NFC FIPS, 5C NFC CSPN, Enhanced PIN USB-C, Security Key C NFC, and other same-shell variants.
+* USB-C non-NFC body: YubiKey 5C.
+* USB-A Nano: YubiKey 5 Nano.
+* USB-C Nano: YubiKey 5C Nano.
+* Dual connector body: YubiKey 5Ci.
+* Bio USB-A body: YubiKey Bio and Bio Multi-protocol USB-A.
+* Bio USB-C body: YubiKey C Bio and C Bio Multi-protocol.
+
+Implementation notes:
+
+* Use Three.js for the runtime viewport.
+* Use `OrbitControls` with constrained rotation, disabled excessive zoom, and a reset-view control.
+* Select the model from `ykman info` / device metadata when possible; otherwise fall back to the closest connector and NFC-capability shape.
+* Do not block MVP functionality on perfect physical accuracy. A polished parametric model that clearly distinguishes connector, NFC, Nano, 5Ci, and Bio shapes is better than inconsistent community meshes.
+* Keep model files small enough for instant startup and cache them locally with the app bundle.
+
 Possible UI style:
 
 * Left sidebar
@@ -2146,6 +2212,7 @@ Tasks:
 * Detect connected YubiKeys
 * Return model, serial, firmware, and capabilities
 * Display device overview in the dashboard
+* Add the Overview 3D hardware viewport foundation with a first-party parametric GLB model strategy
 * Add loading/error states through TanStack Query
 * Add manual refresh
 

@@ -2,11 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Page, RefreshButton } from "../components/page";
+import { YubiKeyViewport } from "../components/yubikey-viewport";
+import { useAppPreferences } from "../hooks/use-app-preferences";
 import { useActivity, useDeviceOverview } from "../hooks/use-keysmith";
 
 export function OverviewPage() {
   const overview = useDeviceOverview();
   const activity = useActivity();
+  const { advancedMode, setCommandPaletteOpen } = useAppPreferences();
   const data = overview.data;
   const device = data?.device;
   const recentActivity = activity.data?.slice(0, 3) ?? [];
@@ -66,7 +69,9 @@ export function OverviewPage() {
       actions={
         <>
           <RefreshButton onClick={() => overview.refetch()} />
-          <Button disabled variant="primary">Command palette</Button>
+          <Button onClick={() => setCommandPaletteOpen(true)} variant="primary">
+            Command palette
+          </Button>
         </>
       }
     >
@@ -81,7 +86,9 @@ export function OverviewPage() {
         <Card>
           <div className="text-sm text-muted">Stored items</div>
           <div className="mt-5 font-mono text-3xl">
-            {data.counts.passkeys ?? "?"} passkeys
+            {data.counts.passkeys === null
+              ? "Unlock to count"
+              : `${data.counts.passkeys} passkeys`}
           </div>
           <div className="mt-4 text-sm text-muted">
             {data.counts.oathAccounts ?? "?"} OATH - {data.counts.otpSlotsConfigured ?? "?"} OTP
@@ -100,7 +107,24 @@ export function OverviewPage() {
       </div>
 
       <div className="grid flex-1 grid-cols-[1fr_328px] gap-6">
-        <Card>
+        <YubiKeyViewport device={device} />
+        <div className="flex flex-col gap-6">
+          <Card>
+            <div className="text-xs font-semibold uppercase tracking-[0.04em] text-muted">
+              Next action
+            </div>
+            <div className="mt-6 text-4xl leading-tight">Review stored passkeys</div>
+            <p className="mt-5 text-sm leading-6 text-muted">
+              Discoverable credentials stored on this key can be inspected and deleted.
+            </p>
+            <Link
+              to="/passkeys"
+              className="mt-6 inline-flex h-11 items-center justify-center rounded-pill bg-gold px-5 text-sm font-semibold text-ink transition-colors hover:bg-[#E0B04B]"
+            >
+              Open passkeys
+            </Link>
+          </Card>
+          <Card>
           <h2 className="text-2xl font-normal">Application inventory</h2>
           <div className="mt-7 flex flex-wrap gap-3">
             {data.enabledApplications.length > 0 ? (
@@ -128,22 +152,6 @@ export function OverviewPage() {
               </div>
             ))}
           </div>
-        </Card>
-        <div className="flex flex-col gap-6">
-          <Card>
-            <div className="text-xs font-semibold uppercase tracking-[0.04em] text-muted">
-              Next action
-            </div>
-            <div className="mt-6 text-4xl leading-tight">Review stored passkeys</div>
-            <p className="mt-5 text-sm leading-6 text-muted">
-              Discoverable credentials stored on this key can be inspected and deleted.
-            </p>
-            <Link
-              to="/passkeys"
-              className="mt-6 inline-flex h-11 items-center justify-center rounded-pill bg-gold px-5 text-sm font-semibold text-ink transition-colors hover:bg-[#E0B04B]"
-            >
-              Open passkeys
-            </Link>
           </Card>
           <Card>
             <h2 className="text-lg font-semibold">Recent activity</h2>
@@ -153,6 +161,23 @@ export function OverviewPage() {
                 : "No activity yet."}
             </p>
           </Card>
+          {advancedMode ? (
+            <Card>
+              <h2 className="text-lg font-semibold">Raw capability map</h2>
+              <pre className="mt-4 max-h-[180px] overflow-auto whitespace-pre-wrap font-mono text-xs leading-5 text-muted">
+                {JSON.stringify(
+                  {
+                    usb: data.usbApplications,
+                    nfc: data.nfcApplications,
+                    formFactor: device.formFactor,
+                    diagnostics: data.diagnostics,
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
+            </Card>
+          ) : null}
         </div>
       </div>
     </Page>

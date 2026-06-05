@@ -1,18 +1,37 @@
 import { Page } from "../components/page";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { useDeviceOverview, useInterfaceState } from "../hooks/use-keysmith";
+import {
+  useDeviceOverview,
+  useInterfaceState,
+  useUpdateInterfaceState,
+} from "../hooks/use-keysmith";
 import { appNames } from "../lib/sample-data";
+import type { YubiKeyApplication } from "../../../shared/types";
 
-function Toggle({ enabled }: { enabled: boolean }) {
+function Toggle({
+  label,
+  disabled,
+  enabled,
+  onClick,
+}: {
+  label: string;
+  disabled?: boolean;
+  enabled: boolean;
+  onClick?: () => void;
+}) {
   return (
-    <div
+    <button
+      aria-label={label}
+      aria-pressed={enabled}
       className={`flex h-7 w-[52px] items-center rounded-pill p-1 ${
         enabled ? "justify-end bg-gold" : "justify-start bg-raised"
-      }`}
+      } disabled:cursor-not-allowed disabled:opacity-50`}
+      disabled={disabled}
+      onClick={onClick}
     >
       <div className="h-[22px] w-[22px] rounded-full bg-white" />
-    </div>
+    </button>
   );
 }
 
@@ -20,6 +39,7 @@ export function InterfacesPage() {
   const overview = useDeviceOverview();
   const serial = overview.data?.device?.serial;
   const interfaces = useInterfaceState(serial);
+  const updateInterface = useUpdateInterfaceState();
   const state = interfaces.data;
   const usbEnabledCount = state ? appNames.filter((app) => state.usb[app]).length : 0;
   const nfcEnabledCount = state ? appNames.filter((app) => state.nfc[app]).length : 0;
@@ -38,6 +58,22 @@ export function InterfacesPage() {
         ? "Loading"
         : "No device";
   const interfaceRowsDisabled = interfaces.isError || !state;
+  const handleToggle = (
+    transport: "usb" | "nfc",
+    application: YubiKeyApplication,
+    enabled: boolean,
+  ) => {
+    if (!serial || updateInterface.isPending) {
+      return;
+    }
+
+    updateInterface.mutate({
+      serial,
+      transport,
+      application,
+      enabled: !enabled,
+    });
+  };
 
   return (
     <Page
@@ -72,7 +108,12 @@ export function InterfacesPage() {
                         ? "Authenticator codes"
                         : "YubiKey application interface"}
                   </div>
-                  <Toggle enabled={!interfaceRowsDisabled && Boolean(state?.usb[app])} />
+                  <Toggle
+                    label={`${state?.usb[app] ? "Disable" : "Enable"} ${app} over USB`}
+                    disabled={interfaceRowsDisabled || updateInterface.isPending || !serial}
+                    enabled={!interfaceRowsDisabled && Boolean(state?.usb[app])}
+                    onClick={() => handleToggle("usb", app, Boolean(state?.usb[app]))}
+                  />
                 </div>
               ))
             )}
@@ -95,7 +136,12 @@ export function InterfacesPage() {
                 appNames.map((app) => (
                   <div key={app} className="flex items-center justify-between">
                     <div className="font-semibold">{app}</div>
-                    <Toggle enabled={!interfaceRowsDisabled && Boolean(state?.nfc[app])} />
+                    <Toggle
+                      label={`${state?.nfc[app] ? "Disable" : "Enable"} ${app} over NFC`}
+                      disabled={interfaceRowsDisabled || updateInterface.isPending || !serial}
+                      enabled={!interfaceRowsDisabled && Boolean(state?.nfc[app])}
+                      onClick={() => handleToggle("nfc", app, Boolean(state?.nfc[app]))}
+                    />
                   </div>
                 ))
               )}
@@ -105,11 +151,26 @@ export function InterfacesPage() {
             <div className="text-xs font-semibold uppercase tracking-[0.04em] text-muted">
               Interface changes
             </div>
-            <div className="mt-5 text-3xl leading-tight">Read-only for now</div>
+            <div className="mt-5 text-3xl leading-tight">
+              {updateInterface.isPending ? "Applying change" : "Confirm before applying"}
+            </div>
             <p className="mt-5 text-sm leading-6 text-muted">
-              Keysmith can read interface state in this build. Enabling and disabling
-              applications will be wired with a confirmation step before release.
+              Toggling an application opens a native confirmation before `ykman`
+              changes the hardware interface. Dashboard and interface state refresh
+              after success.
             </p>
+            <pre className="mt-5 whitespace-pre-wrap rounded-xl bg-canvas p-4 font-mono text-xs leading-5 text-muted">
+              ykman --device {serial ?? "[serial]"} config [usb|nfc] --enable [app] --force
+              {"\n"}
+              ykman --device {serial ?? "[serial]"} config [usb|nfc] --disable [app] --force
+            </pre>
+            {updateInterface.isError ? (
+              <div className="mt-4 text-sm font-semibold text-danger">
+                {updateInterface.error instanceof Error
+                  ? updateInterface.error.message
+                  : "Unable to update this interface."}
+              </div>
+            ) : null}
           </Card>
         </div>
       </div>

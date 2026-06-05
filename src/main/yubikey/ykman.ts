@@ -97,9 +97,22 @@ export async function runYkmanWithInput(
 export async function getYkmanDiagnostics(): Promise<RuntimeDiagnostics["ykman"]> {
   try {
     const result = await runYkman(["--version"]);
+    let path: string | undefined;
+    try {
+      const whichResult = await execFileAsync("which", ["ykman"], {
+        timeout: DEFAULT_TIMEOUT_MS,
+        windowsHide: true,
+        shell: false,
+      });
+      path = String(whichResult.stdout).trim() || undefined;
+    } catch {
+      path = undefined;
+    }
+
     return {
       available: true,
       version: result.stdout.trim() || result.stderr.trim() || "unknown",
+      path,
     };
   } catch (error) {
     return {

@@ -77,11 +77,21 @@ export interface CommandPreview {
 export interface DeleteFidoCredentialInput {
   serial: string;
   credentialId: string;
+  pin: string;
+}
+
+export interface DeleteFidoCredentialResult {
+  deleted: boolean;
+}
+
+export interface ListFidoCredentialsInput {
+  serial: string;
+  pin: string;
 }
 
 export interface ChangeFidoPinInput {
   serial: string;
-  currentPin: string;
+  currentPin?: string;
   newPin: string;
 }
 
@@ -103,8 +113,10 @@ export interface KeysmithApi {
     diagnostics: () => Promise<RuntimeDiagnostics>;
   };
   fido: {
-    listCredentials: (serial?: string) => Promise<FidoCredential[]>;
-    deleteCredential: (input: DeleteFidoCredentialInput) => Promise<void>;
+    listCredentials: (input: ListFidoCredentialsInput) => Promise<FidoCredential[]>;
+    deleteCredential: (
+      input: DeleteFidoCredentialInput,
+    ) => Promise<DeleteFidoCredentialResult>;
     changePin: (input: ChangeFidoPinInput) => Promise<void>;
     reset: (input: ResetFidoInput) => Promise<void>;
   };
